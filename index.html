@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="साथी बचत" />
+  <title>साथी बचत तथा ऋण समूह</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-dark: #15803d;
+      --primary-light: #f0fdf4;
+      --green: #16a34a;
+      --red: #dc2626;
+      --orange: #d97706;
+      --gold-bg: #fffbeb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-top: 74px; padding-bottom: 50px; }
+
+    @keyframes spinLogo { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spinning-logo { animation: spinLogo 9s linear infinite; transform-origin: 50% 50%; display: block; }
+
+    #splashScreen {
+      position: fixed; inset: 0; background: #ffffff; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: opacity 0.45s ease;
+    }
+    #splashScreen.hide { opacity: 0; pointer-events: none; }
+    #splashScreen svg { width: 150px; height: 150px; }
+
+    header {
+      background: #ffffff; color: var(--text); padding: 8px 14px;
+      position: fixed; top: 0; left: 0; right: 0; width: 100%; z-index: 100;
+      border-bottom: 1.5px solid #e2e8f0; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.07);
+    }
+    .header-top { max-width: 980px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .logo-only-slot { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .logo-only-slot svg { width: 100%; height: 100%; }
+
+    .header-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      font-size: 0.74rem; background: var(--primary-light); color: var(--primary-dark);
+      border: 1px solid #bbf7d0; padding: 5px 10px; border-radius: 99px; font-weight: 600;
+    }
+    .btn-install {
+      display: none; background: #16a34a; color: white; border: none;
+      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+    }
+    .btn-lang {
+      background: #f1f5f9; color: var(--text); border: 1px solid var(--border);
+      padding: 6px 9px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+    }
+    .btn-lang:hover { background: #e2e8f0; }
+    .btn-admin {
+      background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; cursor: pointer;
+    }
+    .btn-admin.unlocked { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .container { max-width: 980px; margin: 12px auto; padding: 0 12px; display: grid; gap: 14px; }
+
+    .nav-tabs {
+      display: flex; gap: 5px; background: var(--card); padding: 6px;
+      border-radius: 12px; border: 1px solid var(--border); overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .nav-btn {
+      flex: 1; min-width: 86px; padding: 9px 7px; border: none; background: transparent;
+      color: var(--muted); font-weight: 600; font-size: 0.82rem; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    }
+    .nav-btn.active { background: var(--primary); color: white; }
+
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .stat-card { background: var(--card); padding: 14px; border-radius: 12px; border: 1px solid var(--border); border-top: 3px solid #dcfce7; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.2rem; font-weight: 800; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .orange { color: var(--orange); }
+    .blue { color: #0f766e; }
+
+    .card { background: var(--card); padding: 16px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+    .card h2 { margin: 0 0 12px; font-size: 1.02rem; color: #14532d; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.92rem; }
+    input, select { flex: 1; min-width: 115px; background: #fff; }
+    input:focus, select:focus { outline: 2px solid #bbf7d0; border-color: var(--primary); }
+    button { background: var(--primary); color: white; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--primary-dark); }
+    button.success { background: var(--green); }
+    button.secondary { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    button.secondary:hover { background: #e2e8f0; }
+    button.danger { background: #fee2e2; color: var(--red); padding: 6px 10px; font-size: 0.8rem; }
+    button.danger:hover { background: #fecaca; }
+    button.sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .progress-wrap { background: #e2e8f0; border-radius: 99px; height: 10px; overflow: hidden; margin: 8px 0 12px; }
+    .progress-bar { background: var(--green); height: 100%; transition: width 0.3s; }
+
+    .list { display: grid; gap: 8px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; background: #ffffff; border-radius: 10px; border: 1px solid var(--border); gap: 10px; flex-wrap: wrap; }
+    .item-info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 180px; }
+    .item-title { font-weight: 700; font-size: 0.95rem; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); }
+    .item-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .badge { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .badge-paid { background: #dcfce7; color: #15803d; }
+    .badge-pending { background: #fee2e2; color: var(--red); }
+    .badge-active { background: #fef3c7; color: #b45309; }
+
+    .notice { background: var(--primary-light); border: 1px solid #bbf7d0; color: #166534; padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; }
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: revert; }
+    body.is-admin .admin-only-flex { display: flex; }
+    .admin-only-flex { display: none; }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: grid; gap: 14px; }
+
+    .gold-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .gold-card { background: #ffffff; border: 1px solid #fde68a; border-top: 4px solid #f59e0b; border-radius: 12px; padding: 16px; }
+    .gold-card h3 { margin: 0 0 12px; font-size: 1rem; color: #92400e; display: flex; justify-content: space-between; align-items: center; }
+    .gold-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; border-radius: 8px; background: var(--gold-bg); margin-bottom: 7px; border: 1px solid #fef3c7; }
+    .gold-karat { font-weight: 800; color: #78350f; font-size: 0.92rem; }
+    .gold-price { text-align: right; }
+    .gold-main { font-weight: 800; font-size: 1rem; color: #92400e; }
+    .gold-sub { font-size: 0.76rem; color: #b45309; }
+    .calc-result-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 12px; text-align: center; }
+
+    .qar-banner { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 1px solid #86efac; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+    .fx-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .patro-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .patro-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .patro-head { text-align: center; font-size: 0.78rem; font-weight: 700; padding: 8px 2px; background: #f0fdf4; color: #14532d; border-radius: 6px; }
+    .patro-head.sat { background: #fef2f2; color: var(--red); }
+    .patro-cell { min-height: 58px; border: 1px solid var(--border); border-radius: 8px; padding: 5px 4px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; cursor: pointer; background: #ffffff; transition: background 0.15s; }
+    .patro-cell:hover { background: #f0fdf4; border-color: #86efac; }
+    .patro-cell.empty-cell { background: #f8fafc; border-color: transparent; cursor: default; }
+    .patro-cell.sat .bs-num { color: var(--red); }
+    .patro-cell.today { background: #dcfce7; border: 2px solid var(--primary); }
+    .patro-cell.selected { outline: 2px solid #0f766e; }
+    .bs-num { font-size: 1.05rem; font-weight: 800; line-height: 1.1; }
+    .ad-num { font-size: 0.66rem; color: var(--muted); }
+    .dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot-dep { background: var(--green); }
+    .dot-loan { background: var(--orange); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 200; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: white; width: 100%; max-width: 430px; border-radius: 14px; padding: 18px; display: grid; gap: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .modal h3 { margin: 0; font-size: 1.05rem; color: #14532d; }
+    .field-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 3px; display: block; }
+    .empty { text-align: center; color: var(--muted); padding: 16px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+
+<div id="splashScreen" title="Tap to continue">
+  <svg class="spinning-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+    <defs>
+      <g id="splashPersonUnit">
+        <circle cx="91" cy="40" r="14" />
+        <path d="M 108 47 L 124 53 L 124 62 L 114 63 C 103 66, 96 76, 93 93 Q 90 98, 86 101 C 69 85, 66 66, 75 50 A 18.5 18.5 0 0 0 108 47 Z" />
+      </g>
+    </defs>
+    <use href="#splashPersonUnit" fill="#16a34a" transform="rotate(0 100 100)" />
+    <use href="#splashPersonUnit" fill="#2563eb" transform="rotate(90 100 100)" />
+    <use href="#splashPersonUnit" fill="#f59e0b" transform="rotate(180 100 100)" />
+    <use href="#splashPersonUnit" fill="#dc2626" transform="rotate(270 100 100)" />
+  </svg>
+</div>
+
+<header id="mainHeader">
+  <div class="header-top">
+    <div class="logo-only-slot">
+      <svg id="svgLogo" class="spinning-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs>
+          <g id="personUnit">
+            <circle cx="91" cy="40" r="14" />
+            <path d="M 108 47 L 124 53 L 124 62 L 114 63 C 103 66, 96 76, 93 93 Q 90 98, 86 101 C 69 85, 66 66, 75 50 A 18.5 18.5 0 0 0 108 47 Z" />
+          </g>
+        </defs>
+        <use href="#personUnit" fill="#16a34a" transform="rotate(0 100 100)" />
+        <use href="#personUnit" fill="#2563eb" transform="rotate(90 100 100)" />
+        <use href="#personUnit" fill="#f59e0b" transform="rotate(180 100 100)" />
+        <use href="#personUnit" fill="#dc2626" transform="rotate(270 100 100)" />
+      </svg>
+    </div>
+    <div class="header-controls">
+      <button class="btn-install" id="installAppBtn">📲 Install</button>
+      <span class="pill" id="syncBadge">🟡 Syncing...</span>
+      <button class="btn-lang" id="langToggleBtn">🌐 EN</button>
+      <button class="btn-admin" id="adminToggleBtn">🔒 एडमिन लगइन</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="row" style="justify-content: space-between;">
+    <span class="pill" id="todayNepaliHeader">📅 ...</span>
+    <span class="item-sub" style="font-weight:700; color:#14532d;" data-i18n="appTitle">साथी बचत तथा ऋण</span>
+  </div>
+
+  <div class="notice" id="modeNotice"></div>
+
+  <div class="summary-grid">
+    <div class="stat-card">
+      <div class="stat-label" data-i18n="cashInHand">कोषमा भएको नगद</div>
+      <div class="stat-value blue" id="sumCash">0</div>
+      <div class="stat-sub" data-i18n="cashSub">जम्मा + ब्याज - बाँकी सापटी</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" data-i18n="totalSaving">कुल मासिक बचत</div>
+      <div class="stat-value green" id="sumDeposits">0</div>
+      <div class="stat-sub" id="sumMembersCount">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" data-i18n="activeLoans">बाहिर रहेको सापटी</div>
+      <div class="stat-value red" id="sumActiveLoans">0</div>
+      <div class="stat-sub" id="sumPendingInterest">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label" data-i18n="interestEarned">जम्मा ब्याज आम्दानी</div>
+      <div class="stat-value orange" id="sumCollectedInterest">0</div>
+      <div class="stat-sub" id="sumProfitPerHead">0</div>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-btn active" data-tab="monthly" data-i18n="tabMonthly">📅 बचत</button>
+    <button class="nav-btn" data-tab="loans" data-i18n="tabLoans">💸 सापटी (२%)</button>
+    <button class="nav-btn" data-tab="gold" data-i18n="tabGold">🥇 सुनको भाउ</button>
+    <button class="nav-btn" data-tab="forex" data-i18n="tabForex">💱 विनिमय दर</button>
+    <button class="nav-btn" data-tab="patro" data-i18n="tabPatro">📆 पात्रो</button>
+    <button class="nav-btn" data-tab="members" data-i18n="tabMembers">👥 हिसाब</button>
+    <button class="nav-btn" data-tab="settings" data-i18n="tabSettings">⚙️ सेटिङ</button>
+  </div>
+
+  <!-- TAB 1: Monthly Deposits -->
+  <div class="tab-section active" id="tab-monthly">
+    <div class="card">
+      <h2>
+        <span><span data-i18n="monthlyTracker">मासिक बचत ट्र्याकर</span> (<span id="monthlyTargetLabel">100</span> / <span data-i18n="perMonth">महिना</span>)</span>
+        <input type="month" id="monthPicker" style="max-width: 170px;" />
+      </h2>
+      <div class="item-sub" id="monthProgressText"></div>
+      <div class="progress-wrap"><div class="progress-bar" id="monthProgressBar" style="width:0%"></div></div>
+      <div class="row admin-only-flex" style="margin-bottom: 12px; padding: 10px; background: #f0fdf4; border-radius: 8px; border: 1px solid #bbf7d0;">
+        <select id="customDepMember"></select>
+        <input type="number" id="customDepAmount" data-i18n-ph="phAmount" placeholder="रकम" min="1" step="any" />
+        <input type="text" id="customDepNote" data-i18n-ph="phNoteOpt" placeholder="विवरण (ऐच्छिक)" />
+        <button id="addCustomDepBtn" data-i18n="btnAdd">+ थप्नुहोस्</button>
+      </div>
+      <div class="list" id="monthlyMemberList"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="monthDepHistory">यो महिनाको जम्मा इतिहास</h2>
+      <div class="list" id="monthDepositHistory"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Loans -->
+  <div class="tab-section" id="tab-loans">
+    <div class="card admin-only" id="giveLoanCard">
+      <h2 data-i18n="giveNewLoan">➕ नयाँ सापटी दिनुहोस्</h2>
+      <div class="row" style="margin-bottom: 8px;">
+        <select id="loanMember"></select>
+        <input type="number" id="loanAmount" data-i18n-ph="phPrincipal" placeholder="सावाँ रकम (Amount)" min="1" step="any" />
+        <input type="number" id="loanRate" data-i18n-ph="phRate" placeholder="ब्याज %" min="0" step="0.1" style="max-width: 110px;" />
+      </div>
+      <div class="row">
+        <input type="date" id="loanDate" style="max-width: 165px;" />
+        <input type="text" id="loanNote" data-i18n-ph="phLoanNote" placeholder="प्रयोजन / नोट" />
+        <button id="addLoanBtn" data-i18n="btnSaveLoan">सापटी सेभ गर्नुहोस्</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span data-i18n="activeLoansTitle">चलिरहेका सापटीहरू (Auto ब्याज हिसाब)</span><span class="badge badge-active" id="activeLoanCountBadge">0</span></h2>
+      <div class="list" id="activeLoansList"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="closedLoansTitle">चुक्ता भइसकेका सापटी इतिहास</h2>
+      <div class="list" id="closedLoansList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Gold Rate -->
+  <div class="tab-section" id="tab-gold">
+    <div class="card">
+      <h2>
+        <span data-i18n="goldTitle">🥇 आजको सुनको भाउ (QR & रु.)</span>
+        <div class="row" style="gap:6px;">
+          <button class="sm" id="refreshGoldBtn" data-i18n="btnRefreshGold">🔄 ताजा भाउ</button>
+          <button class="success sm" id="copyGoldBtn" data-i18n="btnCopyWa">📋 WhatsApp Copy</button>
+        </div>
+      </h2>
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <span class="pill" id="fxRatePill">💱 ...</span>
+        <span class="item-sub" id="goldStatusText">...</span>
+      </div>
+      <div class="gold-two-col">
+        <div class="gold-card">
+          <h3><span data-i18n="qatarGoldHead">🇶🇦 कतार (QAR / QR)</span><span class="item-sub" data-i18n="spotRate">स्पट दर</span></h3>
+          <div id="qatarGoldRows"></div>
+        </div>
+        <div class="gold-card">
+          <h3><span data-i18n="nepalGoldHead">🇳🇵 नेपाल (NPR / रु.)</span><span class="item-sub" data-i18n="tolaGram">तोला र ग्राम</span></h3>
+          <div id="nepalGoldRows"></div>
+          <div class="row" style="margin-top: 10px; background: #fffbeb; padding: 8px; border-radius: 8px; border: 1px solid #fde68a;">
+            <span class="item-sub" style="flex:1; color:#92400e;" data-i18n="nepalAdjLabel">नेपाल भन्सार/बजार समायोजन (%):</span>
+            <input type="number" id="nepalMarkupInput" value="12" min="0" max="40" step="0.5" style="max-width: 85px;" />
+          </div>
+          <div class="item-sub" style="margin-top: 5px;" data-i18n="nepalAdjHint">💡 नेपालको स्थानीय बजारमा भन्सार/करका कारण अन्तर्राष्ट्रिय दरभन्दा ~१०–१३% बढी हुन्छ (०% राखेमा शुद्ध स्पट दर देखिन्छ)।</div>
+        </div>
+      </div>
+      <div class="item-sub" style="margin-top: 10px; text-align: right;">
+        Data: <a href="https://gold-api.com" target="_blank" style="color:var(--primary);">Gold-API</a> & <a href="https://www.exchangerate-api.com" target="_blank" style="color:var(--primary);">ExchangeRate-API</a>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="goldCalcTitle">🧮 सुनको मूल्य हिसाब (Calculator)</h2>
+      <div class="row" style="margin-bottom: 8px;">
+        <div style="flex:1; min-width:120px;"><span class="field-label" data-i18n="lblMarket">बजार</span><select id="gCalcMarket" style="width:100%;"><option value="QR" data-i18n="optQatar">कतार (QR)</option><option value="NPR" data-i18n="optNepal">नेपाल (रु.)</option></select></div>
+        <div style="flex:1; min-width:100px;"><span class="field-label" data-i18n="lblKarat">शुद्धता</span><select id="gCalcKarat" style="width:100%;"><option value="24">24K</option><option value="22" selected>22K</option><option value="21">21K</option><option value="18">18K</option></select></div>
+        <div style="flex:1; min-width:110px;"><span class="field-label" data-i18n="lblWeight">तौल</span><input type="number" id="gCalcWeight" value="10" min="0.1" step="any" style="width:100%;" /></div>
+        <div style="flex:1; min-width:110px;"><span class="field-label" data-i18n="lblUnit">एकाइ</span><select id="gCalcUnit" style="width:100%;"><option value="gram" data-i18n="optGram">ग्राम (Gram)</option><option value="tola" data-i18n="optTola">तोला (Tola)</option></select></div>
+        <div style="flex:1; min-width:100px;"><span class="field-label" data-i18n="lblMaking">ज्याला (%)</span><input type="number" id="gCalcMaking" value="0" min="0" step="0.5" style="width:100%;" /></div>
+      </div>
+      <div class="calc-result-box">
+        <div><div class="item-sub" data-i18n="inQr">कतार रियाल (QR) मा</div><div class="stat-value blue" id="gCalcOutQr">QR 0</div></div>
+        <div><div class="item-sub" data-i18n="inNpr">नेपाली रुपैयाँ (रु.) मा</div><div class="stat-value green" id="gCalcOutNpr">रु. 0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Nepal Forex -->
+  <div class="tab-section" id="tab-forex">
+    <div class="card">
+      <h2>
+        <span data-i18n="forexTitle">💱 नेपाल विनिमय दर (Nepal Forex)</span>
+        <div class="row" style="gap:6px;">
+          <button class="sm" id="refreshForexBtn" data-i18n="btnRefreshForex">🔄 ताजा दर</button>
+          <button class="success sm" id="copyForexBtn" data-i18n="btnCopyWa">📋 WhatsApp Copy</button>
+        </div>
+      </h2>
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <span class="pill" id="forexSourcePill">⏳ ...</span>
+        <span class="item-sub" id="forexDateText"></span>
+      </div>
+      <div class="qar-banner">
+        <div><div style="font-weight: 800; color: #14532d; font-size: 1rem;" data-i18n="qarBannerTitle">🇶🇦 कतारी रियाल (1 QAR) → 🇳🇵 नेपाली रुपैयाँ</div><div class="item-sub" id="qarRateSub">-</div></div>
+        <div style="text-align: right;"><div class="stat-value green" id="qarHighlightVal">रु. --</div></div>
+      </div>
+      <div style="padding: 12px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px;">
+        <div style="font-weight: 700; color: #14532d; margin-bottom: 8px; font-size: 0.92rem;" data-i18n="fxCalcTitle">🧮 पैसा कन्भर्टर (Money Calculator)</div>
+        <div class="row" style="margin-bottom: 8px;">
+          <input type="number" id="fxCalcAmt" value="1000" min="0" step="any" data-i18n-ph="phAmount" placeholder="रकम" />
+          <select id="fxCalcCur"></select>
+          <select id="fxCalcDir"><option value="toNpr" data-i18n="dirToNpr">विदेशी → नेपाली (रु.)</option><option value="fromNpr" data-i18n="dirFromNpr">नेपाली (रु.) → विदेशी</option></select>
+        </div>
+        <div class="calc-result-box" style="margin-top: 6px;">
+          <div><div class="item-sub" data-i18n="byBuy">खरिद दर अनुसार (Buy)</div><div class="stat-value green" id="fxCalcOutBuy">0</div></div>
+          <div><div class="item-sub" data-i18n="bySell">बिक्री दर अनुसार (Sell)</div><div class="stat-value blue" id="fxCalcOutSell">0</div></div>
+        </div>
+      </div>
+      <h3 style="margin: 0 0 10px; font-size: 0.95rem; color: #14532d;" data-i18n="allCurrenciesTitle">सबै प्रमुख देशहरूको विनिमय दर</h3>
+      <div class="fx-grid" id="forexGrid"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: Nepali Patro -->
+  <div class="tab-section" id="tab-patro">
+    <div class="card">
+      <h2><span data-i18n="patroTitle">📆 नेपाली पात्रो (विक्रम संवत्)</span><button class="secondary sm" id="patroTodayBtn" data-i18n="btnToday">आजको मिति</button></h2>
+      <div class="patro-controls">
+        <button class="secondary sm" id="patroPrevBtn" data-i18n="btnPrev">◀ अघिल्लो</button>
+        <select id="patroYearSelect"></select>
+        <select id="patroMonthSelect"></select>
+        <button class="secondary sm" id="patroNextBtn" data-i18n="btnNext">अर्को ▶</button>
+      </div>
+      <div class="item-sub" id="patroAdSpan" style="margin-bottom: 10px;"></div>
+      <div class="patro-grid" id="patroGrid"></div>
+      <div class="row" style="margin-top: 10px; font-size: 0.78rem; color: var(--muted);">
+        <span><span class="dot dot-dep" style="display:inline-block;"></span> <span data-i18n="dotDep">बचत जम्मा भएको दिन</span></span>
+        <span><span class="dot dot-loan" style="display:inline-block;"></span> <span data-i18n="dotLoan">सापटी कारोबार भएको दिन</span></span>
+      </div>
+    </div>
+    <div class="card" id="patroDayDetailsCard"><h2 id="patroDayTitle">...</h2><div class="list" id="patroDayEvents"></div></div>
+    <div class="card">
+      <h2 data-i18n="convTitle">🔄 मिति परिवर्तन (AD ↔ BS Converter)</h2>
+      <div class="row" style="margin-bottom: 10px;">
+        <div style="flex:1; min-width: 180px;"><span class="field-label" data-i18n="lblPickAd">अंग्रेजी मिति (AD) छान्नुहोस्:</span><input type="date" id="convAdInput" style="width:100%;" /></div>
+        <div style="flex:1; min-width: 180px;"><span class="field-label" data-i18n="lblBsOut">नेपाली मिति (BS):</span><div class="pill" id="convBsResult" style="padding:10px; border-radius:8px; text-align:center;">-</div></div>
+      </div>
+      <div class="row"><select id="convBsYear"></select><select id="convBsMonth"></select><select id="convBsDay"></select><button class="sm" id="convBsToAdBtn" data-i18n="btnConvBsAd">अंग्रेजी मिति हेर्नुहोस्</button></div>
+      <div class="item-sub" id="convAdResult" style="margin-top: 8px; font-weight: 700; color: #14532d;"></div>
+    </div>
+  </div>
+
+  <!-- TAB 6: Members Overview -->
+  <div class="tab-section" id="tab-members">
+    <div class="card">
+      <h2><span data-i18n="membersOverviewTitle">सबै साथीहरूको पूरा विवरण</span><button class="success sm" id="copyReportBtn" data-i18n="btnCopyReport">📋 WhatsApp मा रिपोर्ट Copy</button></h2>
+      <div class="list" id="fullMemberList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 7: Settings & PWA Icons -->
+  <div class="tab-section" id="tab-settings">
+    <div class="card">
+      <h2 data-i18n="logoTitle">🖼️ एपको आइकन र लोगो (PWA Icons)</h2>
+      <div class="row" style="margin-bottom: 8px;">
+        <button class="sm" id="previewSplashBtn" data-i18n="btnPreviewSplash">🎬 Logo मात्र Fullscreen हेर्नुहोस्</button>
+        <button class="success sm" id="dlIcon192Btn">⬇️ icon-192.png</button>
+        <button class="success sm" id="dlIcon512Btn">⬇️ icon-512.png</button>
+      </div>
+      <div class="item-sub" data-i18n="logoHint">PWA होस्ट गर्दा माथिका दुवै आइकन (`icon-192.png` र `icon-512.png`) डाउनलोड गरेर `index.html` भएकै फोल्डरमा राख्नुहोस्।</div>
+      <div class="notice" style="margin-top:10px;">
+        📱 <b>iPhone मा App Install गर्न:</b> Safari मा खोलेर तलको <b>Share (⬆️)</b> बटन थिच्नुहोस् र <b>"Add to Home Screen"</b> छान्नुहोस्।<br>
+        🤖 <b>Android मा:</b> Chrome मेनु (⋮) वा माथि <b>"📲 Install"</b> बटन थिच्नुहोस्।
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="groupCodeTitle">🔑 ग्रुप कोड (सबै साथीले एउटै कोड हाल्नुहोस्)</h2>
+      <div class="row"><input type="text" id="groupCodeInput" data-i18n-ph="phGroupCode" placeholder="जस्तै: sathi20" /><button id="joinGroupBtn" data-i18n="btnJoinGroup">ग्रुप खोल्नुहोस्</button></div>
+      <div class="item-sub" style="margin-top: 6px;"><span data-i18n="activeGroup">सक्रिय ग्रुप:</span> <b id="activeGroupLabel">-</b></div>
+    </div>
+
+    <div class="card admin-only">
+      <h2 data-i18n="manageMembersTitle">👥 साथी थप्नुहोस् / व्यवस्थापन</h2>
+      <div class="row">
+        <input type="text" id="newMemberName" data-i18n-ph="phMemberName" placeholder="साथीको नाम" />
+        <input type="text" id="newMemberPhone" data-i18n-ph="phMemberPhone" placeholder="WhatsApp नम्बर (ऐच्छिक)" />
+        <button id="addMemberBtn" data-i18n="btnAddMember">+ साथी थप्नुहोस्</button>
+      </div>
+      <div class="list" id="manageMembersList" style="margin-top: 12px;"></div>
+    </div>
+
+    <div class="card admin-only">
+      <h2 data-i18n="groupRulesTitle">⚙️ समूहको नियम र PIN सेटिङ</h2>
+      <div class="row" style="margin-bottom: 8px;">
+        <div style="flex:1; min-width:130px;"><span class="field-label" data-i18n="lblCurrency">मुद्रा (Currency)</span><select id="setCurrency" style="width:100%;"><option value="QR">QR (QAR)</option><option value="रु.">रु. (NPR)</option><option value="AED">AED</option><option value="$">$</option></select></div>
+        <div style="flex:1; min-width:130px;"><span class="field-label" data-i18n="lblMonthlyAmt">मासिक जम्मा रकम</span><input type="number" id="setMonthlyAmount" min="1" style="width:100%;" /></div>
+        <div style="flex:1; min-width:130px;"><span class="field-label" data-i18n="lblIntRate">ब्याज दर (% / महिना)</span><input type="number" id="setInterestRate" min="0" step="0.1" style="width:100%;" /></div>
+      </div>
+      <div class="row" style="margin-bottom: 10px;">
+        <div style="flex:1; min-width:180px;"><span class="field-label" data-i18n="lblIntMode">ब्याज गणना तरिका</span><select id="setInterestMode" style="width:100%;"><option value="exact" data-i18n="optExactDays">दिन अनुसार (३० दिन = १ महिना)</option><option value="ceil" data-i18n="optCeilMonths">महिना लागेपछि पूरा (१–३० दिन = १ महिना)</option></select></div>
+        <div style="flex:1; min-width:130px;"><span class="field-label" data-i18n="lblNewPin">नयाँ एडमिन PIN</span><input type="text" id="setAdminPin" placeholder="1234" style="width:100%;" /></div>
+      </div>
+      <button id="saveSettingsBtn" data-i18n="btnSaveSettings">सेटिङ सेभ गर्नुहोस्</button>
+    </div>
+  </div>
+</div>
+
+<!-- Repayment Modal -->
+<div class="modal-backdrop" id="repayModal">
+  <div class="modal">
+    <h3 data-i18n="repayModalTitle">💰 सापटी फिर्ता / चुक्ता</h3>
+    <div class="item-sub" id="repayInfo"></div>
+    <div><span class="field-label" data-i18n="lblRepayPrincipal">सावाँ फिर्ता (Principal)</span><input type="number" id="repayPrincipal" min="0" step="any" style="width:100%;" /></div>
+    <div><span class="field-label" data-i18n="lblRepayInterest">ब्याज प्राप्त (Interest)</span><input type="number" id="repayInterest" min="0" step="any" style="width:100%;" /></div>
+    <div><span class="field-label" data-i18n="lblRepayDate">फिर्ता मिति</span><input type="date" id="repayDate" style="width:100%;" /></div>
+    <div class="row" style="justify-content: flex-end; margin-top: 6px;">
+      <button class="secondary" id="closeRepayModalBtn" data-i18n="btnCancel">रद्द गर्नुहोस्</button>
+      <button class="success" id="confirmRepayBtn" data-i18n="btnConfirm">पक्का गर्नुहोस्</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import {
+    getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+    onSnapshot, query, orderBy, writeBatch
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyACKzJr5WNjMvSOZJucgBTCKdpVRtghHyg",
+    authDomain: "sathi-ab4e4.firebaseapp.com",
+    databaseURL: "https://sathi-ab4e4-default-rtdb.firebaseio.com",
+    projectId: "sathi-ab4e4",
+    storageBucket: "sathi-ab4e4.firebasestorage.app",
+    messagingSenderId: "986225582756",
+    appId: "1:986225582756:web:2e0c0d4cead992af8ffc31"
+  };
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('installAppBtn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-block';
+    syncHeaderPadding();
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+
+  const splashEl = document.getElementById('splashScreen');
+  let splashTimer = setTimeout(hideSplash, 1400);
+  function hideSplash() {
+    splashEl.classList.add('hide');
+    setTimeout(() => { if (splashEl.classList.contains('hide')) splashEl.style.display = 'none'; }, 450);
+  }
+  splashEl.addEventListener('click', () => { clearTimeout(splashTimer); hideSplash(); });
+  document.getElementById('previewSplashBtn').addEventListener('click', () => {
+    clearTimeout(splashTimer);
+    splashEl.style.display = 'flex';
+    requestAnimationFrame(() => splashEl.classList.remove('hide'));
+  });
+
+  function syncHeaderPadding() {
+    const h = document.getElementById('mainHeader').offsetHeight;
+    document.body.style.paddingTop = (h + 4) + 'px';
+  }
+  window.addEventListener('resize', syncHeaderPadding);
+
+  function downloadPngIcon(size, filename) {
+    const svgEl = document.getElementById('svgLogo');
+    const svgStr = new XMLSerializer().serializeToString(svgEl);
+    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      const pad = Math.round(size * 0.08);
+      ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+      URL.revokeObjectURL(url);
+      const a = document.createElement('a');
+      a.download = filename;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    };
+    img.src = url;
+  }
+  document.getElementById('dlIcon192Btn').addEventListener('click', () => downloadPngIcon(192, 'icon-192.png'));
+  document.getElementById('dlIcon512Btn').addEventListener('click', () => downloadPngIcon(512, 'icon-512.png'));
+
+  let currentLang = localStorage.getItem('sathi_lang') || 'ne';
+  const I18N = {
+    ne: {
+      appTitle: 'साथी बचत तथा ऋण', adminLogin: '🔒 एडमिन लगइन', adminActive: '🔓 एडमिन सक्रिय',
+      modeNotice: '💡 <b>सूचना:</b> अहिले <b>View Mode</b> मा छ। हिसाब थप्न वा सच्याउन माथि <b>"🔒 एडमिन लगइन"</b> थिच (सुरुको PIN: <code>1234</code>)।',
+      cashInHand: 'कोषमा भएको नगद', cashSub: 'जम्मा + ब्याज - बाँकी सापटी',
+      totalSaving: 'कुल मासिक बचत', activeLoans: 'बाहिर रहेको सापटी', interestEarned: 'जम्मा ब्याज आम्दानी',
+      tabMonthly: '📅 बचत', tabLoans: '💸 सापटी (२%)', tabGold: '🥇 सुनको भाउ',
+      tabForex: '💱 विनिमय दर', tabPatro: '📆 पात्रो', tabMembers: '👥 हिसाब', tabSettings: '⚙️ सेटिङ',
+      monthlyTracker: 'मासिक बचत ट्र्याकर', perMonth: 'महिना', phAmount: 'रकम', phNoteOpt: 'विवरण (ऐच्छिक)',
+      btnAdd: '+ थप्नुहोस्', monthDepHistory: 'यो महिनाको जम्मा इतिहास', giveNewLoan: '➕ नयाँ सापटी दिनुहोस्',
+      phPrincipal: 'सावाँ रकम (Amount)', phRate: 'ब्याज %', phLoanNote: 'प्रयोजन / नोट', btnSaveLoan: 'सापटी सेभ गर्नुहोस्',
+      activeLoansTitle: 'चलिरहेका सापटीहरू (Auto ब्याज हिसाब)', closedLoansTitle: 'चुक्ता भइसकेका सापटी इतिहास',
+      goldTitle: '🥇 आजको सुनको भाउ (QR & रु.)', btnRefreshGold: '🔄 ताजा भाउ', btnCopyWa: '📋 WhatsApp Copy',
+      qatarGoldHead: '🇶🇦 कतार (QAR / QR)', spotRate: 'स्पट दर', nepalGoldHead: '🇳🇵 नेपाल (NPR / रु.)', tolaGram: 'तोला र ग्राम',
+      nepalAdjLabel: 'नेपाल भन्सार/बजार समायोजन (%):',
+      nepalAdjHint: '💡 नेपालको स्थानीय बजारमा भन्सार/करका कारण अन्तर्राष्ट्रिय दरभन्दा ~१०–१३% बढी हुन्छ (०% राखेमा शुद्ध स्पट दर देखिन्छ)।',
+      goldCalcTitle: '🧮 सुनको मूल्य हिसाब (Calculator)', lblMarket: 'बजार', optQatar: 'कतार (QR)', optNepal: 'नेपाल (रु.)',
+      lblKarat: 'शुद्धता', lblWeight: 'तौल', lblUnit: 'एकाइ', optGram: 'ग्राम (Gram)', optTola: 'तोला (Tola)',
+      lblMaking: 'ज्याला (%)', inQr: 'कतार रियाल (QR) मा', inNpr: 'नेपाली रुपैयाँ (रु.) मा',
+      forexTitle: '💱 नेपाल विनिमय दर (Nepal Forex)', btnRefreshForex: '🔄 ताजा दर',
+      qarBannerTitle: '🇶🇦 कतारी रियाल (1 QAR) → 🇳🇵 नेपाली रुपैयाँ', fxCalcTitle: '🧮 पैसा कन्भर्टर (Money Calculator)',
+      dirToNpr: 'विदेशी → नेपाली (रु.)', dirFromNpr: 'नेपाली (रु.) → विदेशी',
+      byBuy: 'खरिद दर अनुसार (Buy)', bySell: 'बिक्री दर अनुसार (Sell)', allCurrenciesTitle: 'सबै प्रमुख देशहरूको विनिमय दर',
+      patroTitle: '📆 नेपाली पात्रो (विक्रम संवत्)', btnToday: 'आजको मिति', btnPrev: '◀ अघिल्लो', btnNext: 'अर्को ▶',
+      dotDep: 'बचत जम्मा भएको दिन', dotLoan: 'सापटी कारोबार भएको दिन', convTitle: '🔄 मिति परिवर्तन (AD ↔ BS Converter)',
+      lblPickAd: 'अंग्रेजी मिति (AD) छान्नुहोस्:', lblBsOut: 'नेपाली मिति (BS):', btnConvBsAd: 'अंग्रेजी मिति हेर्नुहोस्',
+      membersOverviewTitle: 'सबै साथीहरूको पूरा विवरण', btnCopyReport: '📋 WhatsApp मा रिपोर्ट Copy',
+      logoTitle: '🖼️ एपको आइकन र लोगो (PWA Icons)', btnPreviewSplash: '🎬 Logo मात्र Fullscreen हेर्नुहोस्',
+      logoHint: 'PWA होस्ट गर्दा माथिका दुवै आइकन (`icon-192.png` र `icon-512.png`) डाउनलोड गरेर `index.html` भएकै फोल्डरमा राख्नुहोस्।',
+      groupCodeTitle: '🔑 ग्रुप कोड (सबै साथीले एउटै कोड हाल्नुहोस्)', phGroupCode: 'जस्तै: sathi20',
+      btnJoinGroup: 'ग्रुप खोल्नुहोस्', activeGroup: 'सक्रिय ग्रुप:', manageMembersTitle: '👥 साथी थप्नुहोस् / व्यवस्थापन',
+      phMemberName: 'साथीको नाम', phMemberPhone: 'WhatsApp नम्बर (ऐच्छिक)', btnAddMember: '+ साथी थप्नुहोस्',
+      groupRulesTitle: '⚙️ समूहको नियम र PIN सेटिङ', lblCurrency: 'मुद्रा (Currency)', lblMonthlyAmt: 'मासिक जम्मा रकम',
+      lblIntRate: 'ब्याज दर (% / महिना)', lblIntMode: 'ब्याज गणना तरिका',
+      optExactDays: 'दिन अनुसार (३० दिन = १ महिना)', optCeilMonths: 'महिना लागेपछि पूरा (१–३० दिन = १ महिना)',
+      lblNewPin: 'नयाँ एडमिन PIN', btnSaveSettings: 'सेटिङ सेभ गर्नुहोस्', repayModalTitle: '💰 सापटी फिर्ता / चुक्ता',
+      lblRepayPrincipal: 'सावाँ फिर्ता (Principal)', lblRepayInterest: 'ब्याज प्राप्त (Interest)', lblRepayDate: 'फिर्ता मिति',
+      btnCancel: 'रद्द गर्नुहोस्', btnConfirm: 'पक्का गर्नुहोस्', friendsUnit: 'जना साथी', pendingIntLabel: 'उठ्न बाँकी ब्याज:',
+      profitPerHeadLabel: 'प्रति व्यक्ति नाफा:', paidBadge: '✅ जम्मा भयो', pendingBadge: '❌ बाँकी छ',
+      thisMonthDep: 'यो महिना जम्मा:', markBtn: 'जम्मा', remindBtn: '📱 रिमाइन्डर', noMembersHint: 'एडमिन लगइन गरी सेटिङ ट्याबमा गएर साथीहरू थप्नुहोस्।',
+      noMonthDep: 'यो महिनामा कुनै जम्मा रेकर्ड छैन।', noActiveLoans: 'अहिले कसैको पनि सापटी बाँकी छैन।',
+      noClosedLoans: 'कुनै चुक्ता भएको सापटी छैन।', noMembersYet: 'कोही साथी थपिएको छैन।', loanCountUnit: 'वटा',
+      interestWord: 'ब्याज', takenDate: 'लगेको मिति:', duration: 'अवधि:', monthsWord: 'महिना', daysWord: 'दिन',
+      principalLeft: 'सावाँ बाँकी:', accruedInt: 'उठेको ब्याज:', totalWord: 'कुल:', repayBtn: '💰 फिर्ता / चुक्ता',
+      closedBadge: 'चुक्ता भयो', principalWord: 'सावाँ:', earnedInt: 'प्राप्त ब्याज:', totalSavingLbl: 'कुल बचत:',
+      profitShareLbl: 'ब्याज नाफा भाग:', totalEquity: 'कुल हक:', loanDueLbl: 'सापटी तिर्न बाँकी:', noLoanLbl: 'सापटी छैन',
+      removeBtn: 'हटाउनुहोस्', noPhone: 'नम्बर राखिएको छैन', buyWord: 'खरिद', sellWord: 'बिक्री', rateOf: 'को दर',
+      perGram: '/ ग्राम', perTola: '/ तोला', goldWord: 'सुन'
+    },
+    en: {
+      appTitle: 'Sathi Saving & Loan', adminLogin: '🔒 Admin Login', adminActive: '🔓 Admin Active',
+      modeNotice: '💡 <b>Notice:</b> Currently in <b>View Mode</b>. Tap <b>"🔒 Admin Login"</b> above to add/edit entries (Default PIN: <code>1234</code>).',
+      cashInHand: 'Cash in Hand', cashSub: 'Deposits + Interest - Active Loans',
+      totalSaving: 'Total Monthly Savings', activeLoans: 'Active Loans Out', interestEarned: 'Total Interest Earned',
+      tabMonthly: '📅 Savings', tabLoans: '💸 Loans (2%)', tabGold: '🥇 Gold Rate',
+      tabForex: '💱 Exchange', tabPatro: '📆 Calendar', tabMembers: '👥 Members', tabSettings: '⚙️ Settings',
+      monthlyTracker: 'Monthly Saving Tracker', perMonth: 'Month', phAmount: 'Amount', phNoteOpt: 'Note (optional)',
+      btnAdd: '+ Add', monthDepHistory: 'This Month Deposit History', giveNewLoan: '➕ Issue New Loan',
+      phPrincipal: 'Principal Amount', phRate: 'Rate %', phLoanNote: 'Purpose / Note', btnSaveLoan: 'Save Loan',
+      activeLoansTitle: 'Active Loans (Auto Interest)', closedLoansTitle: 'Repaid / Closed Loans History',
+      goldTitle: '🥇 Today Gold Rate (QR & NPR)', btnRefreshGold: '🔄 Refresh', btnCopyWa: '📋 Copy WhatsApp',
+      qatarGoldHead: '🇶🇦 Qatar (QAR / QR)', spotRate: 'Spot Rate', nepalGoldHead: '🇳🇵 Nepal (NPR / Rs.)', tolaGram: 'Tola & Gram',
+      nepalAdjLabel: 'Nepal Customs/Market Adj (%):',
+      nepalAdjHint: '💡 Nepal local market is ~10–13% above spot due to customs & tax (set 0% for pure spot).',
+      goldCalcTitle: '🧮 Gold Price Calculator', lblMarket: 'Market', optQatar: 'Qatar (QR)', optNepal: 'Nepal (NPR)',
+      lblKarat: 'Purity', lblWeight: 'Weight', lblUnit: 'Unit', optGram: 'Gram', optTola: 'Tola',
+      lblMaking: 'Making %', inQr: 'In Qatari Riyal (QR)', inNpr: 'In Nepali Rupees (NPR)',
+      forexTitle: '💱 Nepal Exchange Rates (Forex)', btnRefreshForex: '🔄 Refresh',
+      qarBannerTitle: '🇶🇦 Qatari Riyal (1 QAR) → 🇳🇵 Nepali Rupee', fxCalcTitle: '🧮 Money Converter',
+      dirToNpr: 'Foreign → Nepali (NPR)', dirFromNpr: 'Nepali (NPR) → Foreign',
+      byBuy: 'By Buying Rate', bySell: 'By Selling Rate', allCurrenciesTitle: 'All Major Exchange Rates',
+      patroTitle: '📆 Nepali Calendar (Bikram Sambat)', btnToday: 'Today', btnPrev: '◀ Prev', btnNext: 'Next ▶',
+      dotDep: 'Deposit recorded', dotLoan: 'Loan activity', convTitle: '🔄 Date Converter (AD ↔ BS)',
+      lblPickAd: 'Pick English Date (AD):', lblBsOut: 'Nepali Date (BS):', btnConvBsAd: 'Convert to AD',
+      membersOverviewTitle: 'All Members Summary', btnCopyReport: '📋 Copy Report for WhatsApp',
+      logoTitle: '🖼️ App Icon & Logo (PWA Icons)', btnPreviewSplash: '🎬 View Logo Only (Fullscreen)',
+      logoHint: 'Download both icon-192.png and icon-512.png above and place them in the same folder as index.html for PWA hosting.',
+      groupCodeTitle: '🔑 Group Code (All friends enter same code)', phGroupCode: 'e.g. sathi20',
+      btnJoinGroup: 'Open Group', activeGroup: 'Active Group:', manageMembersTitle: '👥 Add / Manage Members',
+      phMemberName: 'Friend Name', phMemberPhone: 'WhatsApp Number (optional)', btnAddMember: '+ Add Member',
+      groupRulesTitle: '⚙️ Group Rules & PIN Settings', lblCurrency: 'Currency', lblMonthlyAmt: 'Monthly Deposit Amount',
+      lblIntRate: 'Default Interest (% / mo)', lblIntMode: 'Interest Calculation Mode',
+      optExactDays: 'Pro-rata Days (30 days = 1 mo)', optCeilMonths: 'Full Month Started (1–30d = 1 mo)',
+      lblNewPin: 'New Admin PIN', btnSaveSettings: 'Save Settings', repayModalTitle: '💰 Loan Repayment / Settle',
+      lblRepayPrincipal: 'Principal Paid', lblRepayInterest: 'Interest Paid', lblRepayDate: 'Payment Date',
+      btnCancel: 'Cancel', btnConfirm: 'Confirm', friendsUnit: 'members', pendingIntLabel: 'Pending Interest:',
+      profitPerHeadLabel: 'Profit / Member:', paidBadge: '✅ Paid', pendingBadge: '❌ Pending',
+      thisMonthDep: 'This month:', markBtn: 'Paid', remindBtn: '📱 Remind', noMembersHint: 'Login as Admin & go to Settings tab to add friends.',
+      noMonthDep: 'No deposits recorded for this month.', noActiveLoans: 'No active loans right now.',
+      noClosedLoans: 'No closed loans yet.', noMembersYet: 'No members added yet.', loanCountUnit: 'active',
+      interestWord: 'Interest', takenDate: 'Date:', duration: 'Duration:', monthsWord: 'mo', daysWord: 'days',
+      principalLeft: 'Principal:', accruedInt: 'Interest Due:', totalWord: 'Total:', repayBtn: '💰 Repay / Settle',
+      closedBadge: 'Closed', principalWord: 'Principal:', earnedInt: 'Interest Paid:', totalSavingLbl: 'Total Savings:',
+      profitShareLbl: 'Profit Share:', totalEquity: 'Total Equity:', loanDueLbl: 'Loan Due:', noLoanLbl: 'No active loan',
+      removeBtn: 'Remove', noPhone: 'No phone number', buyWord: 'Buy', sellWord: 'Sell', rateOf: 'rate',
+      perGram: '/ gram', perTola: '/ tola', goldWord: 'Gold'
+    }
+  };
+
+  function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ne[key] || key; }
+  function applyLanguage() {
+    document.documentElement.lang = currentLang;
+    document.getElementById('langToggleBtn').textContent = currentLang === 'ne' ? '🌐 EN' : '🌐 ने';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.getElementById('modeNotice').innerHTML = t('modeNotice');
+    document.getElementById('adminToggleBtn').textContent = isAdmin ? t('adminActive') : t('adminLogin');
+    updateHeaderNepaliDate();
+    initPatroControls();
+    syncHeaderPadding();
+  }
+  document.getElementById('langToggleBtn').addEventListener('click', () => {
+    currentLang = currentLang === 'ne' ? 'en' : 'ne';
+    localStorage.setItem('sathi_lang', currentLang);
+    applyLanguage(); renderGold(); renderForex(); render();
+  });
+
+  function parseLocalDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
+  function todayLocal() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function formatYMD(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  function currentYM() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+
+  const TROY_OZ_GRAMS = 31.1034768, TOLA_GRAMS = 11.6638038;
+  const GOLD_CACHE_KEY = 'sathi_gold_cache_v1', FOREX_CACHE_KEY = 'sathi_forex_cache_v1';
+  const CURRENCY_META = [
+    { iso: 'QAR', ne: '🇶🇦 कतारी रियाल', en: '🇶🇦 Qatari Riyal', unit: 1 },
+    { iso: 'USD', ne: '🇺🇸 अमेरिकी डलर', en: '🇺🇸 US Dollar', unit: 1 },
+    { iso: 'AED', ne: '🇦🇪 युएई दिराम', en: '🇦🇪 UAE Dirham', unit: 1 },
+    { iso: 'SAR', ne: '🇸🇦 साउदी रियाल', en: '🇸🇦 Saudi Riyal', unit: 1 },
+    { iso: 'KWD', ne: '🇰🇼 कुवेती दिनार', en: '🇰🇼 Kuwaiti Dinar', unit: 1 },
+    { iso: 'BHD', ne: '🇧🇭 बहराइन दिनार', en: '🇧🇭 Bahraini Dinar', unit: 1 },
+    { iso: 'OMR', ne: '🇴🇲 ओमानी रियाल', en: '🇴🇲 Omani Rial', unit: 1 },
+    { iso: 'MYR', ne: '🇲🇾 मलेसियन रिङ्गिट', en: '🇲🇾 Malaysian Ringgit', unit: 1 },
+    { iso: 'AUD', ne: '🇦🇺 अष्ट्रेलियन डलर', en: '🇦🇺 Australian Dollar', unit: 1 },
+    { iso: 'EUR', ne: '🇪🇺 युरो', en: '🇪🇺 Euro', unit: 1 },
+    { iso: 'GBP', ne: '🇬🇧 पाउण्ड', en: '🇬🇧 British Pound', unit: 1 },
+    { iso: 'JPY', ne: '🇯🇵 जापानी येन', en: '🇯🇵 Japanese Yen', unit: 10 },
+    { iso: 'KRW', ne: '🇰🇷 कोरियन वोन', en: '🇰🇷 Korean Won', unit: 100 },
+    { iso: 'INR', ne: '🇮🇳 भारतीय रुपैयाँ', en: '🇮🇳 Indian Rupee', unit: 100 }
+  ];
+
+  let goldState = JSON.parse(localStorage.getItem(GOLD_CACHE_KEY)) || { xauUsd: 3587, qarRate: 3.64, nprRate: 138.0, allUsdRates: null, updatedAt: null };
+  let forexState = JSON.parse(localStorage.getItem(FOREX_CACHE_KEY)) || { source: 'Cached', date: formatYMD(todayLocal()), rates: [] };
+  const savedMarkup = localStorage.getItem('sathi_nepal_gold_markup');
+  if (savedMarkup !== null) document.getElementById('nepalMarkupInput').value = savedMarkup;
+
+  async function fetchGoldAndFx() {
+    const statusEl = document.getElementById('goldStatusText');
+    statusEl.textContent = currentLang === 'ne' ? '⏳ ताजा भाउ लोड हुँदैछ...' : '⏳ Fetching live rates...';
+    try {
+      const [goldRes, fxRes] = await Promise.all([
+        fetch('https://api.gold-api.com/price/XAU').then(r => r.ok ? r.json() : Promise.reject())
+          .catch(() => fetch('https://api.metalcharts.org/v1/gold').then(r => r.json())),
+        fetch('https://open.er-api.com/v6/latest/USD').then(r => r.json())
+      ]);
+      if (goldRes && goldRes.price && fxRes && fxRes.rates) {
+        goldState = { xauUsd: Number(goldRes.price), qarRate: Number(fxRes.rates.QAR || 3.64), nprRate: Number(fxRes.rates.NPR || 138), allUsdRates: fxRes.rates, updatedAt: Date.now() };
+        localStorage.setItem(GOLD_CACHE_KEY, JSON.stringify(goldState));
+        statusEl.textContent = (currentLang === 'ne' ? '🟢 लाइभ: ' : '🟢 Live: ') + new Date(goldState.updatedAt).toLocaleTimeString();
+      } else throw new Error('Invalid');
+    } catch (_) {
+      statusEl.textContent = goldState.updatedAt
+        ? (currentLang === 'ne' ? '🟡 सेभ भाउ: ' : '🟡 Cached: ') + new Date(goldState.updatedAt).toLocaleDateString()
+        : (currentLang === 'ne' ? '🟡 अफलाइन/अनुमानित दर' : '🟡 Offline estimate');
+    }
+    renderGold();
+    await fetchNepalForex();
+  }
+
+  async function fetchNepalForex() {
+    const pill = document.getElementById('forexSourcePill');
+    pill.textContent = currentLang === 'ne' ? '⏳ लोड हुँदैछ...' : '⏳ Loading...';
+    try {
+      const toD = formatYMD(todayLocal()), fromObj = todayLocal(); fromObj.setDate(fromObj.getDate() - 5);
+      const res = await fetch(`https://www.nrb.org.np/api/forex/v1/rates?page=1&per_page=10&from=${formatYMD(fromObj)}&to=${toD}`);
+      if (!res.ok) throw new Error('NRB fail');
+      const json = await res.json(), payload = json?.data?.payload;
+      if (!payload || !payload.length) throw new Error('Empty NRB');
+      const latest = payload.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+      const mapRates = {};
+      latest.rates.forEach(r => { mapRates[r.currency.iso3] = { unit: Number(r.currency.unit), buy: Number(r.buy), sell: Number(r.sell) }; });
+      const list = CURRENCY_META.map(meta => { const f = mapRates[meta.iso]; return f ? { iso: meta.iso, unit: f.unit, buy: f.buy, sell: f.sell } : null; }).filter(Boolean);
+      forexState = { source: 'NRB Official', date: latest.date, rates: list };
+      localStorage.setItem(FOREX_CACHE_KEY, JSON.stringify(forexState));
+      pill.textContent = currentLang === 'ne' ? '🟢 NRB आधिकारिक दर' : '🟢 NRB Official Rates';
+    } catch (_) {
+      let usdRates = goldState.allUsdRates;
+      if (!usdRates) {
+        try { const fx = await fetch('https://open.er-api.com/v6/latest/USD').then(r => r.json()); if (fx && fx.rates) usdRates = fx.rates; } catch (__) {}
+      }
+      if (usdRates && usdRates.NPR) {
+        const nprPerUsd = Number(usdRates.NPR);
+        const list = CURRENCY_META.map(meta => {
+          const curPerUsd = meta.iso === 'INR' ? (nprPerUsd / 1.6) : Number(usdRates[meta.iso]);
+          if (!curPerUsd) return null;
+          const val = (nprPerUsd / curPerUsd) * meta.unit;
+          return { iso: meta.iso, unit: meta.unit, buy: Number(val.toFixed(2)), sell: Number((val * 1.004).toFixed(2)) };
+        }).filter(Boolean);
+        forexState = { source: 'Live Market', date: formatYMD(todayLocal()), rates: list };
+        localStorage.setItem(FOREX_CACHE_KEY, JSON.stringify(forexState));
+        pill.textContent = currentLang === 'ne' ? '🟢 लाइभ मार्केट दर' : '🟢 Live Market Rates';
+      } else pill.textContent = currentLang === 'ne' ? '🟡 अफलाइन दर' : '🟡 Cached Rates';
+    }
+    renderForex();
+  }
+
+  function getCurrencyName(iso) { const m = CURRENCY_META.find(c => c.iso === iso); return m ? (currentLang === 'ne' ? m.ne : m.en) : iso; }
+
+  function renderForex() {
+    document.getElementById('forexDateText').textContent = `${currentLang === 'ne' ? 'मिति:' : 'Date:'} ${forexState.date} (${fmtBsShort(forexState.date)})`;
+    const qar = forexState.rates.find(r => r.iso === 'QAR');
+    if (qar) {
+      document.getElementById('qarHighlightVal').textContent = `Rs. ${qar.buy.toFixed(2)}`;
+      document.getElementById('qarRateSub').textContent = `${t('buyWord')}: ${qar.buy.toFixed(2)}  |  ${t('sellWord')}: ${qar.sell.toFixed(2)}`;
+    }
+    const sel = document.getElementById('fxCalcCur'), prev = sel.value || 'QAR';
+    sel.innerHTML = forexState.rates.map(r => `<option value="${r.iso}">${r.iso} - ${getCurrencyName(r.iso).replace(/^..\s/, '')}</option>`).join('');
+    if (forexState.rates.some(r => r.iso === prev)) sel.value = prev;
+    document.getElementById('forexGrid').innerHTML = forexState.rates.length === 0
+      ? `<div class="empty">${currentLang === 'ne' ? 'इन्टरनेट जाँच गर्नुहोस्।' : 'Check internet connection.'}</div>`
+      : forexState.rates.map(r => `<div class="fx-card"><div><div style="font-weight:800; font-size:0.9rem;">${getCurrencyName(r.iso)}</div><div class="item-sub">${r.unit} ${r.iso} ${t('rateOf')}</div></div><div style="text-align:right;"><div style="font-weight:800; color:var(--green);">${t('buyWord')}: ${r.buy.toFixed(2)}</div><div class="item-sub">${t('sellWord')}: ${r.sell.toFixed(2)}</div></div></div>`).join('');
+    calcForex();
+  }
+
+  function calcForex() {
+    const amt = parseFloat(document.getElementById('fxCalcAmt').value) || 0, iso = document.getElementById('fxCalcCur').value, dir = document.getElementById('fxCalcDir').value;
+    const r = forexState.rates.find(x => x.iso === iso); if (!r) return;
+    const buyPer1 = r.buy / r.unit, sellPer1 = r.sell / r.unit;
+    if (dir === 'toNpr') {
+      document.getElementById('fxCalcOutBuy').textContent = `Rs. ${Math.round(amt * buyPer1).toLocaleString('en-US')}`;
+      document.getElementById('fxCalcOutSell').textContent = `Rs. ${Math.round(amt * sellPer1).toLocaleString('en-US')}`;
+    } else {
+      document.getElementById('fxCalcOutBuy').textContent = `${iso} ${(amt / buyPer1).toFixed(2)}`;
+      document.getElementById('fxCalcOutSell').textContent = `${iso} ${(amt / sellPer1).toFixed(2)}`;
+    }
+  }
+
+  document.getElementById('refreshForexBtn').addEventListener('click', fetchNepalForex);
+  ['fxCalcAmt', 'fxCalcCur', 'fxCalcDir'].forEach(id => document.getElementById(id).addEventListener('input', calcForex));
+  document.getElementById('copyForexBtn').addEventListener('click', () => {
+    let txt = `💱 *Nepal Forex (${forexState.source})*\n📅 ${forexState.date}\n━━━━━━━━━━━━━━━\n`;
+    forexState.rates.slice(0, 10).forEach(r => { txt += `${getCurrencyName(r.iso)} (${r.unit} ${r.iso}): Buy ${r.buy.toFixed(2)} | Sell ${r.sell.toFixed(2)}\n`; });
+    navigator.clipboard.writeText(txt).then(() => alert('Copied!')).catch(() => prompt('Copy:', txt));
+  });
+
+  function getGoldPrices() {
+    const markupPct = parseFloat(document.getElementById('nepalMarkupInput').value) || 0;
+    const usdPerGram24 = goldState.xauUsd / TROY_OZ_GRAMS, qarPerNpr = goldState.nprRate / goldState.qarRate;
+    return { qr24g: usdPerGram24 * goldState.qarRate, npr24g: usdPerGram24 * goldState.nprRate * (1 + markupPct / 100), qarPerNpr };
+  }
+
+  function renderGold() {
+    const { qr24g, npr24g, qarPerNpr } = getGoldPrices();
+    document.getElementById('fxRatePill').textContent = `💱 1 QR = Rs. ${qarPerNpr.toFixed(2)}`;
+    document.getElementById('qatarGoldRows').innerHTML = [24, 22, 21, 18].map(k => {
+      const g = qr24g * (k / 24), tl = g * TOLA_GRAMS;
+      return `<div class="gold-row"><div class="gold-karat">${k}K ${t('goldWord')}</div><div class="gold-price"><div class="gold-main">QR ${g.toFixed(2)} ${t('perGram')}</div><div class="gold-sub">QR ${tl.toLocaleString('en-US', { maximumFractionDigits: 0 })} ${t('perTola')}</div></div></div>`;
+    }).join('');
+    const nKarats = currentLang === 'ne' ? [{ k: 24, label: '२४K (छापावाल)' }, { k: 22, label: '२२K (तेजाबी/गहना)' }, { k: 18, label: '१८K' }] : [{ k: 24, label: '24K (Fine)' }, { k: 22, label: '22K (Standard)' }, { k: 18, label: '18K' }];
+    document.getElementById('nepalGoldRows').innerHTML = nKarats.map(item => {
+      const g = npr24g * (item.k / 24), tl = g * TOLA_GRAMS;
+      return `<div class="gold-row"><div class="gold-karat">${item.label}</div><div class="gold-price"><div class="gold-main">Rs. ${Math.round(tl).toLocaleString('en-US')} ${t('perTola')}</div><div class="gold-sub">Rs. ${Math.round(g).toLocaleString('en-US')} ${t('perGram')}</div></div></div>`;
+    }).join('');
+    calcGoldTool();
+  }
+
+  function calcGoldTool() {
+    const { qr24g, npr24g, qarPerNpr } = getGoldPrices();
+    const market = document.getElementById('gCalcMarket').value, karat = Number(document.getElementById('gCalcKarat').value);
+    const weight = parseFloat(document.getElementById('gCalcWeight').value) || 0, unit = document.getElementById('gCalcUnit').value, making = parseFloat(document.getElementById('gCalcMaking').value) || 0;
+    const grams = unit === 'tola' ? weight * TOLA_GRAMS : weight, factor = (karat / 24) * (1 + making / 100);
+    let totalQr = 0, totalNpr = 0;
+    if (market === 'QR') { totalQr = grams * qr24g * factor; totalNpr = totalQr * qarPerNpr; }
+    else { totalNpr = grams * npr24g * factor; totalQr = totalNpr / qarPerNpr; }
+    document.getElementById('gCalcOutQr').textContent = `QR ${totalQr.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+    document.getElementById('gCalcOutNpr').textContent = `Rs. ${Math.round(totalNpr).toLocaleString('en-US')}`;
+  }
+
+  document.getElementById('refreshGoldBtn').addEventListener('click', fetchGoldAndFx);
+  document.getElementById('nepalMarkupInput').addEventListener('input', (e) => { localStorage.setItem('sathi_nepal_gold_markup', e.target.value); renderGold(); });
+  ['gCalcMarket', 'gCalcKarat', 'gCalcWeight', 'gCalcUnit', 'gCalcMaking'].forEach(id => document.getElementById(id).addEventListener('input', calcGoldTool));
+  document.getElementById('copyGoldBtn').addEventListener('click', () => {
+    const { qr24g, npr24g, qarPerNpr } = getGoldPrices();
+    let txt = `🥇 *Gold Rate (QR & NPR)*\n${document.getElementById('todayNepaliHeader').textContent}\n💱 1 QR = Rs. ${qarPerNpr.toFixed(2)}\n━━━━━━━━━━━━━━━\n`;
+    txt += `🇶🇦 *Qatar (/g):* 24K QR ${qr24g.toFixed(2)} | 22K QR ${(qr24g * 22 / 24).toFixed(2)}\n🇳🇵 *Nepal (/tola):* 24K Rs. ${Math.round(npr24g * TOLA_GRAMS).toLocaleString('en-US')} | 22K Rs. ${Math.round(npr24g * (22 / 24) * TOLA_GRAMS).toLocaleString('en-US')}`;
+    navigator.clipboard.writeText(txt).then(() => alert('Copied!')).catch(() => prompt('Copy:', txt));
+  });
+
+  const BS_DATA = {
+    2078: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], 2079: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2080: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], 2081: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31],
+    2082: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], 2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+    2084: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30], 2085: [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30],
+    2086: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30]
+  };
+  const BS_ANCHOR_UTC = Date.UTC(2021, 3, 14);
+  const BS_MONTHS_NE = ['बैशाख', 'जेठ', 'असार', 'साउन', 'भदौ', 'असोज', 'कार्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  const BS_MONTHS_EN = ['Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  const AD_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const WEEKDAYS_NE = ['आइतबार', 'सोमबार', 'मंगलबार', 'बुधबार', 'बिहीबार', 'शुक्रबार', 'शनिबार'];
+  const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const WEEKDAYS_SHORT_NE = ['आइत', 'सोम', 'मंगल', 'बुध', 'बिहि', 'शुक्र', 'शनि'];
+  const WEEKDAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const NE_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+  function fmtNumLang(n) { return currentLang === 'ne' ? String(n).replace(/\d/g, d => NE_DIGITS[d]) : String(n); }
+  function bsMonthName(idx) { return currentLang === 'ne' ? BS_MONTHS_NE[idx] : BS_MONTHS_EN[idx]; }
+
+  function adToBs(adDate) {
+    const targetUTC = Date.UTC(adDate.getFullYear(), adDate.getMonth(), adDate.getDate());
+    let diff = Math.round((targetUTC - BS_ANCHOR_UTC) / 86400000);
+    if (diff < 0) return null;
+    for (const year of Object.keys(BS_DATA).map(Number).sort((a, b) => a - b)) {
+      const months = BS_DATA[year];
+      for (let m = 0; m < 12; m++) {
+        if (diff < months[m]) return { year, month: m + 1, day: diff + 1, weekday: adDate.getDay() };
+        diff -= months[m];
+      }
+    }
+    return null;
+  }
+
+  function bsToAd(bsYear, bsMonth, bsDay) {
+    let totalDays = 0;
+    for (const year of Object.keys(BS_DATA).map(Number).sort((a, b) => a - b)) {
+      if (year < bsYear) totalDays += BS_DATA[year].reduce((a, b) => a + b, 0);
+      else if (year === bsYear) { for (let m = 0; m < bsMonth - 1; m++) totalDays += BS_DATA[year][m]; totalDays += (bsDay - 1); break; }
+    }
+    const utcDate = new Date(BS_ANCHOR_UTC + totalDays * 86400000);
+    return new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate());
+  }
+
+  function fmtBsShort(adStr) {
+    if (!adStr) return '';
+    const bs = adToBs(parseLocalDate(adStr));
+    return bs ? `${fmtNumLang(bs.year)} ${bsMonthName(bs.month - 1)} ${fmtNumLang(bs.day)}` : '';
+  }
+
+  const todayBs = adToBs(todayLocal()) || { year: 2083, month: 9, day: 15, weekday: todayLocal().getDay() };
+  function updateHeaderNepaliDate() {
+    const wd = currentLang === 'ne' ? WEEKDAYS_NE[todayBs.weekday] : WEEKDAYS_EN[todayBs.weekday];
+    document.getElementById('todayNepaliHeader').textContent = `📅 ${fmtNumLang(todayBs.year)} ${bsMonthName(todayBs.month - 1)} ${fmtNumLang(todayBs.day)}, ${wd}`;
+  }
+
+  let patroYear = todayBs.year, patroMonth = todayBs.month, selectedAdStr = formatYMD(todayLocal());
+  let db = null, currentGroupId = localStorage.getItem('sathi_v2_group') || 'sathi20';
+  let isAdmin = false, repayingLoanId = null, unsubs = [];
+
+  const state = {
+    settings: { currency: 'QR', monthlyAmount: 100, interestRate: 2, interestMode: 'exact', adminPin: '1234' },
+    members: [], deposits: [], loans: []
+  };
+
+  document.getElementById('monthPicker').value = currentYM();
+  document.getElementById('loanDate').value = formatYMD(todayLocal());
+  document.getElementById('groupCodeInput').value = currentGroupId;
+  document.getElementById('activeGroupLabel').textContent = currentGroupId;
+  document.getElementById('convAdInput').value = formatYMD(todayLocal());
+
+  function initPatroControls() {
+    const years = Object.keys(BS_DATA).map(Number);
+    const yOpts = years.map(y => `<option value="${y}">${fmtNumLang(y)} (${y})</option>`).join('');
+    const mOpts = (currentLang === 'ne' ? BS_MONTHS_NE : BS_MONTHS_EN).map((name, i) => `<option value="${i + 1}">${name}</option>`).join('');
+    document.getElementById('patroYearSelect').innerHTML = yOpts;
+    document.getElementById('patroMonthSelect').innerHTML = mOpts;
+    document.getElementById('convBsYear').innerHTML = yOpts;
+    document.getElementById('convBsMonth').innerHTML = mOpts;
+    document.getElementById('convBsYear').value = todayBs.year;
+    document.getElementById('convBsMonth').value = todayBs.month;
+    populateConvDays();
+    document.getElementById('convBsDay').value = todayBs.day;
+    updateAdToBsBox(); updateBsToAdBox();
+  }
+
+  function populateConvDays() {
+    const y = Number(document.getElementById('convBsYear').value) || todayBs.year, m = Number(document.getElementById('convBsMonth').value) || todayBs.month;
+    const maxD = BS_DATA[y][m - 1], prev = Number(document.getElementById('convBsDay').value) || 1;
+    document.getElementById('convBsDay').innerHTML = Array.from({ length: maxD }, (_, i) => `<option value="${i + 1}">${fmtNumLang(i + 1)}</option>`).join('');
+    document.getElementById('convBsDay').value = Math.min(prev, maxD);
+  }
+  function updateAdToBsBox() {
+    const val = document.getElementById('convAdInput').value; if (!val) return;
+    const bs = adToBs(parseLocalDate(val)), wd = bs ? (currentLang === 'ne' ? WEEKDAYS_NE[bs.weekday] : WEEKDAYS_EN[bs.weekday]) : '';
+    document.getElementById('convBsResult').textContent = bs ? `${fmtNumLang(bs.year)} ${bsMonthName(bs.month - 1)} ${fmtNumLang(bs.day)}, ${wd}` : '2078–2086 BS';
+  }
+  function updateBsToAdBox() {
+    const ad = bsToAd(Number(document.getElementById('convBsYear').value), Number(document.getElementById('convBsMonth').value), Number(document.getElementById('convBsDay').value));
+    const wd = currentLang === 'ne' ? WEEKDAYS_NE[ad.getDay()] : WEEKDAYS_EN[ad.getDay()];
+    document.getElementById('convAdResult').textContent = `AD: ${formatYMD(ad)} (${AD_MONTHS_SHORT[ad.getMonth()]} ${ad.getDate()}, ${ad.getFullYear()} - ${wd})`;
+  }
+
+  applyLanguage();
+  renderGold();
+  renderForex();
+  fetchGoldAndFx();
+
+  // Connect Firebase
+  try {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+    connectFirebaseGroup(currentGroupId);
+  } catch (e) {
+    document.getElementById('syncBadge').textContent = '🔴 Firebase Error';
+  }
+
+  function handleFbErr(err) {
+    console.error(err);
+    document.getElementById('syncBadge').textContent = '🔴 DB Error';
+  }
+
+  function connectFirebaseGroup(groupId) {
+    unsubs.forEach(u => u()); unsubs = [];
+    currentGroupId = groupId; localStorage.setItem('sathi_v2_group', groupId);
+    document.getElementById('activeGroupLabel').textContent = groupId;
+    document.getElementById('syncBadge').textContent = '🟡 Syncing...';
+    unsubs.push(onSnapshot(doc(db, 'groups', groupId), (snap) => {
+      if (snap.exists() && snap.data().settings) state.settings = { ...state.settings, ...snap.data().settings };
+      document.getElementById('syncBadge').textContent = '🟢 Live Online';
+      render();
+    }, handleFbErr));
+    unsubs.push(onSnapshot(query(collection(db, 'groups', groupId, 'members'), orderBy('createdAt', 'asc')), (s) => {
+      state.members = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('syncBadge').textContent = '🟢 Live Online';
+      render();
+    }, handleFbErr));
+    unsubs.push(onSnapshot(query(collection(db, 'groups', groupId, 'deposits'), orderBy('createdAt', 'desc')), (s) => {
+      state.deposits = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, handleFbErr));
+    unsubs.push(onSnapshot(query(collection(db, 'groups', groupId, 'loans'), orderBy('createdAt', 'desc')), (s) => {
+      state.loans = s.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, handleFbErr));
+  }
+
+  async function safeRun(fn) {
+    try { await fn(); }
+    catch (err) { alert('Firebase Error: ' + err.message); }
+  }
+
+  async function opSaveSettings(ns) {
+    state.settings = { ...state.settings, ...ns };
+    await safeRun(() => setDoc(doc(db, 'groups', currentGroupId), { settings: state.settings }, { merge: true }));
+  }
+  async function opAddMember(m) {
+    await safeRun(() => addDoc(collection(db, 'groups', currentGroupId, 'members'), m));
+  }
+  async function opDeleteMember(id) {
+    await safeRun(async () => {
+      const b = writeBatch(db); b.delete(doc(db, 'groups', currentGroupId, 'members', id));
+      state.deposits.filter(d => d.memberId === id).forEach(d => b.delete(doc(db, 'groups', currentGroupId, 'deposits', d.id)));
+      state.loans.filter(l => l.memberId === id).forEach(l => b.delete(doc(db, 'groups', currentGroupId, 'loans', l.id)));
+      await b.commit();
+    });
+  }
+  async function opAddDeposit(d) { await safeRun(() => addDoc(collection(db, 'groups', currentGroupId, 'deposits'), d)); }
+  async function opDeleteDeposit(id) { await safeRun(() => deleteDoc(doc(db, 'groups', currentGroupId, 'deposits', id))); }
+  async function opAddLoan(l) { await safeRun(() => addDoc(collection(db, 'groups', currentGroupId, 'loans'), l)); }
+  async function opUpdateLoan(id, u) { await safeRun(() => updateDoc(doc(db, 'groups', currentGroupId, 'loans', id), u)); }
+  async function opDeleteLoan(id) { await safeRun(() => deleteDoc(doc(db, 'groups', currentGroupId, 'loans', id))); }
+
+  document.getElementById('convAdInput').addEventListener('change', updateAdToBsBox);
+  document.getElementById('convBsYear').addEventListener('change', () => { populateConvDays(); updateBsToAdBox(); });
+  document.getElementById('convBsMonth').addEventListener('change', () => { populateConvDays(); updateBsToAdBox(); });
+  document.getElementById('convBsDay').addEventListener('change', updateBsToAdBox);
+  document.getElementById('convBsToAdBtn').addEventListener('click', updateBsToAdBox);
+
+  document.getElementById('patroYearSelect').addEventListener('change', (e) => { patroYear = Number(e.target.value); renderPatro(); });
+  document.getElementById('patroMonthSelect').addEventListener('change', (e) => { patroMonth = Number(e.target.value); renderPatro(); });
+  document.getElementById('patroPrevBtn').addEventListener('click', () => { if (patroMonth > 1) patroMonth--; else if (BS_DATA[patroYear - 1]) { patroYear--; patroMonth = 12; } renderPatro(); });
+  document.getElementById('patroNextBtn').addEventListener('click', () => { if (patroMonth < 12) patroMonth++; else if (BS_DATA[patroYear + 1]) { patroYear++; patroMonth = 1; } renderPatro(); });
+  document.getElementById('patroTodayBtn').addEventListener('click', () => { patroYear = todayBs.year; patroMonth = todayBs.month; selectedAdStr = formatYMD(todayLocal()); renderPatro(); });
+  document.getElementById('patroGrid').addEventListener('click', (e) => { const c = e.target.closest('[data-ad]'); if (c) { selectedAdStr = c.dataset.ad; renderPatro(); } });
+
+  function renderPatro() {
+    document.getElementById('patroYearSelect').value = patroYear;
+    document.getElementById('patroMonthSelect').value = patroMonth;
+    const daysInMonth = BS_DATA[patroYear][patroMonth - 1], firstAd = bsToAd(patroYear, patroMonth, 1), lastAd = bsToAd(patroYear, patroMonth, daysInMonth), todayStr = formatYMD(todayLocal());
+    document.getElementById('patroAdSpan').textContent = `${AD_MONTHS_SHORT[firstAd.getMonth()]} ${firstAd.getDate()}, ${firstAd.getFullYear()} — ${AD_MONTHS_SHORT[lastAd.getMonth()]} ${lastAd.getDate()}, ${lastAd.getFullYear()} (${daysInMonth} ${t('daysWord')})`;
+
+    const wdList = currentLang === 'ne' ? WEEKDAYS_SHORT_NE : WEEKDAYS_SHORT_EN;
+    let html = wdList.map((w, i) => `<div class="patro-head ${i === 6 ? 'sat' : ''}">${w}</div>`).join('');
+    for (let i = 0; i < firstAd.getDay(); i++) html += `<div class="patro-cell empty-cell"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ad = bsToAd(patroYear, patroMonth, d), adStr = formatYMD(ad);
+      const hasDep = state.deposits.some(x => x.date === adStr), hasLoan = state.loans.some(x => x.startDate === adStr || x.closedDate === adStr);
+      html += `<div class="patro-cell ${ad.getDay() === 6 ? 'sat' : ''} ${adStr === todayStr ? 'today' : ''} ${adStr === selectedAdStr ? 'selected' : ''}" data-ad="${adStr}"><div class="bs-num">${fmtNumLang(d)}</div><div class="dots">${hasDep ? '<span class="dot dot-dep"></span>' : ''}${hasLoan ? '<span class="dot dot-loan"></span>' : ''}</div><div class="ad-num">${AD_MONTHS_SHORT[ad.getMonth()]} ${ad.getDate()}</div></div>`;
+    }
+    document.getElementById('patroGrid').innerHTML = html;
+
+    const selBs = adToBs(parseLocalDate(selectedAdStr)), wd = selBs ? (currentLang === 'ne' ? WEEKDAYS_NE[selBs.weekday] : WEEKDAYS_EN[selBs.weekday]) : '';
+    document.getElementById('patroDayTitle').textContent = selBs ? `📌 ${fmtNumLang(selBs.year)} ${bsMonthName(selBs.month - 1)} ${fmtNumLang(selBs.day)}, ${wd} (${selectedAdStr})` : `📌 ${selectedAdStr}`;
+
+    const events = [];
+    state.deposits.filter(x => x.date === selectedAdStr).forEach(d => {
+      const m = state.members.find(x => x.id === d.memberId);
+      events.push(`<div class="item"><div class="item-info"><div class="item-title">💵 ${escapeHtml(m ? m.name : '')} - ${currentLang === 'ne' ? 'बचत जम्मा' : 'Deposit'}</div><div class="item-sub">${escapeHtml(d.note)}</div></div><b class="green">+${fmtMoney(d.amount)}</b></div>`);
+    });
+    state.loans.filter(x => x.startDate === selectedAdStr || x.closedDate === selectedAdStr).forEach(l => {
+      const m = state.members.find(x => x.id === l.memberId);
+      const lbl = l.closedDate === selectedAdStr ? (currentLang === 'ne' ? 'सापटी चुक्ता' : 'Loan Closed') : (currentLang === 'ne' ? 'सापटी लिएको' : 'Loan Taken');
+      events.push(`<div class="item"><div class="item-info"><div class="item-title">💸 ${escapeHtml(m ? m.name : '')} - ${lbl}</div><div class="item-sub">${escapeHtml(l.note)}</div></div><b class="orange">${fmtMoney(l.principal)}</b></div>`);
+    });
+    document.getElementById('patroDayEvents').innerHTML = events.length ? events.join('') : `<div class="empty">${currentLang === 'ne' ? 'यो दिनमा कुनै कारोबार छैन।' : 'No transactions on this date.'}</div>`;
+  }
+
+  function calcLoanInterest(loan, asOfDate = todayLocal()) {
+    const start = parseLocalDate(loan.startDate), lastCalc = parseLocalDate(loan.lastCalcDate || loan.startDate);
+    const totalDays = Math.max(0, Math.round((asOfDate - start) / 86400000)), daysSinceLast = Math.max(0, Math.round((asOfDate - lastCalc) / 86400000));
+    const calcMonths = state.settings.interestMode === 'ceil' ? (daysSinceLast === 0 ? 0 : Math.ceil(daysSinceLast / 30)) : daysSinceLast / 30;
+    const rate = Number(loan.rate ?? state.settings.interestRate);
+    const pendingInterest = Math.round(((Number(loan.carriedInterest || 0) + Number(loan.remainingPrincipal) * (rate / 100) * calcMonths) + Number.EPSILON) * 100) / 100;
+    return { totalDays, monthsPart: Math.floor(totalDays / 30), daysPart: totalDays % 30, pendingInterest, totalPayable: Math.round((Number(loan.remainingPrincipal) + pendingInterest) * 100) / 100 };
+  }
+
+  function escapeHtml(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function fmtMoney(n) { return `${state.settings.currency} ${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`; }
+
+  document.getElementById('adminToggleBtn').addEventListener('click', () => {
+    if (isAdmin) {
+      isAdmin = false; document.body.classList.remove('is-admin');
+      document.getElementById('adminToggleBtn').textContent = t('adminLogin');
+      document.getElementById('adminToggleBtn').classList.remove('unlocked');
+      document.getElementById('modeNotice').style.display = 'block';
+    } else {
+      const pin = prompt(currentLang === 'ne' ? 'एडमिन PIN हाल्नुहोस् (सुरुको PIN: 1234):' : 'Enter Admin PIN (Default: 1234):');
+      if (pin === null) return;
+      if (pin === String(state.settings.adminPin)) {
+        isAdmin = true; document.body.classList.add('is-admin');
+        document.getElementById('adminToggleBtn').textContent = t('adminActive');
+        document.getElementById('adminToggleBtn').classList.add('unlocked');
+        document.getElementById('modeNotice').style.display = 'none';
+      } else alert(currentLang === 'ne' ? 'PIN मिलेन!' : 'Wrong PIN!');
+    }
+    syncHeaderPadding();
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('monthPicker').addEventListener('change', render);
+  document.getElementById('joinGroupBtn').addEventListener('click', () => {
+    const code = document.getElementById('groupCodeInput').value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!code) return alert('Enter group code!');
+    document.getElementById('groupCodeInput').value = code;
+    connectFirebaseGroup(code);
+  });
+
+  document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+    await opSaveSettings({
+      currency: document.getElementById('setCurrency').value,
+      monthlyAmount: parseFloat(document.getElementById('setMonthlyAmount').value) || 100,
+      interestRate: parseFloat(document.getElementById('setInterestRate').value) || 2,
+      interestMode: document.getElementById('setInterestMode').value,
+      adminPin: document.getElementById('setAdminPin').value.trim() || '1234'
+    });
+    alert(currentLang === 'ne' ? 'सेटिङ सेभ भयो!' : 'Settings saved!');
+  });
+
+  document.getElementById('addMemberBtn').addEventListener('click', async () => {
+    const nameEl = document.getElementById('newMemberName'), phoneEl = document.getElementById('newMemberPhone');
+    const name = nameEl.value.trim(); if (!name) return alert(currentLang === 'ne' ? 'नाम लेख्नुहोस्!' : 'Enter name!');
+    if (state.members.some(m => m.name.toLowerCase() === name.toLowerCase())) return alert('Already exists!');
+    await opAddMember({ name, phone: phoneEl.value.trim(), createdAt: Date.now() });
+    nameEl.value = ''; phoneEl.value = '';
+  });
+
+  document.getElementById('monthlyMemberList').addEventListener('click', async (e) => {
+    if (e.target.dataset.markPaid) {
+      await opAddDeposit({ memberId: e.target.dataset.markPaid, month: document.getElementById('monthPicker').value, amount: Number(state.settings.monthlyAmount), date: formatYMD(todayLocal()), note: 'Monthly Deposit', createdAt: Date.now() });
+    }
+    if (e.target.dataset.remindMember) {
+      const m = state.members.find(x => x.id === e.target.dataset.remindMember);
+      openWhatsApp(m.phone, `नमस्ते ${m.name} जी, ${document.getElementById('monthPicker').value} महिनाको समूह बचत (${fmtMoney(state.settings.monthlyAmount)}) जम्मा गर्न बाँकी छ। कृपया जम्मा गरिदिनुहोला। धन्यवाद!`);
+    }
+  });
+
+  document.getElementById('addCustomDepBtn').addEventListener('click', async () => {
+    const memberId = document.getElementById('customDepMember').value, amount = parseFloat(document.getElementById('customDepAmount').value), note = document.getElementById('customDepNote').value.trim();
+    if (!memberId || !amount || amount <= 0) return alert(currentLang === 'ne' ? 'सही विवरण लेख्नुहोस्!' : 'Enter valid details!');
+    await opAddDeposit({ memberId, month: document.getElementById('monthPicker').value, amount, date: formatYMD(todayLocal()), note: note || 'Deposit', createdAt: Date.now() });
+    document.getElementById('customDepAmount').value = ''; document.getElementById('customDepNote').value = '';
+  });
+
+  document.getElementById('monthDepositHistory').addEventListener('click', async (e) => { if (e.target.dataset.delDep && confirm('Delete?')) await opDeleteDeposit(e.target.dataset.delDep); });
+  document.getElementById('manageMembersList').addEventListener('click', async (e) => { if (e.target.dataset.delMember && confirm('Delete member & records?')) await opDeleteMember(e.target.dataset.delMember); });
+
+  document.getElementById('addLoanBtn').addEventListener('click', async () => {
+    const memberId = document.getElementById('loanMember').value, amount = parseFloat(document.getElementById('loanAmount').value), rate = parseFloat(document.getElementById('loanRate').value);
+    const startDate = document.getElementById('loanDate').value || formatYMD(todayLocal()), note = document.getElementById('loanNote').value.trim();
+    if (!memberId || !amount || amount <= 0) return alert(currentLang === 'ne' ? 'रकम लेख्नुहोस्!' : 'Enter valid amount!');
+    await opAddLoan({ memberId, principal: amount, remainingPrincipal: amount, rate: isNaN(rate) ? Number(state.settings.interestRate) : rate, startDate, lastCalcDate: startDate, carriedInterest: 0, paidInterest: 0, status: 'active', note: note || 'Loan', closedDate: null, createdAt: Date.now() });
+    document.getElementById('loanAmount').value = ''; document.getElementById('loanNote').value = '';
+  });
+
+  document.getElementById('activeLoansList').addEventListener('click', async (e) => {
+    if (e.target.dataset.repayLoan) {
+      const loan = state.loans.find(l => l.id === e.target.dataset.repayLoan); if (!loan) return;
+      repayingLoanId = loan.id;
+      const member = state.members.find(m => m.id === loan.memberId), calc = calcLoanInterest(loan);
+      document.getElementById('repayInfo').innerHTML = `<b>${escapeHtml(member ? member.name : '')}</b> • ${calc.monthsPart} ${t('monthsWord')} ${calc.daysPart} ${t('daysWord')}<br>${t('principalLeft')} <b>${fmtMoney(loan.remainingPrincipal)}</b> | ${t('accruedInt')} <b>${fmtMoney(calc.pendingInterest)}</b>`;
+      document.getElementById('repayPrincipal').value = loan.remainingPrincipal;
+      document.getElementById('repayInterest').value = calc.pendingInterest;
+      document.getElementById('repayDate').value = formatYMD(todayLocal());
+      document.getElementById('repayModal').classList.add('open');
+    }
+    if (e.target.dataset.remindLoan) {
+      const loan = state.loans.find(l => l.id === e.target.dataset.remindLoan), m = state.members.find(x => x.id === loan.memberId), calc = calcLoanInterest(loan);
+      openWhatsApp(m.phone, `नमस्ते ${m.name} जी, सापटी (${fmtMoney(loan.remainingPrincipal)}) को ${calc.monthsPart} महिना ${calc.daysPart} दिनको ब्याज ${fmtMoney(calc.pendingInterest)} र कुल तिर्नुपर्ने ${fmtMoney(calc.totalPayable)} भएको छ। धन्यवाद!`);
+    }
+    if (e.target.dataset.delLoan && confirm('Delete loan?')) await opDeleteLoan(e.target.dataset.delLoan);
+  });
+
+  document.getElementById('repayDate').addEventListener('change', () => {
+    const loan = state.loans.find(l => l.id === repayingLoanId), dStr = document.getElementById('repayDate').value;
+    if (loan && dStr) document.getElementById('repayInterest').value = calcLoanInterest(loan, parseLocalDate(dStr)).pendingInterest;
+  });
+  document.getElementById('closeRepayModalBtn').addEventListener('click', () => document.getElementById('repayModal').classList.remove('open'));
+  document.getElementById('confirmRepayBtn').addEventListener('click', async () => {
+    const loan = state.loans.find(l => l.id === repayingLoanId); if (!loan) return;
+    const payPrincipal = parseFloat(document.getElementById('repayPrincipal').value) || 0, payInterest = parseFloat(document.getElementById('repayInterest').value) || 0, payDate = document.getElementById('repayDate').value || formatYMD(todayLocal());
+    if (payPrincipal <= 0 && payInterest <= 0) return alert('Enter amount!');
+    const calcAtDate = calcLoanInterest(loan, parseLocalDate(payDate));
+    const newRemaining = Math.max(0, Math.round((Number(loan.remainingPrincipal) - payPrincipal) * 100) / 100);
+    const unpaidInterest = Math.max(0, Math.round((calcAtDate.pendingInterest - payInterest) * 100) / 100);
+    const newPaidInterest = Math.round((Number(loan.paidInterest || 0) + payInterest) * 100) / 100;
+    const isClosed = newRemaining <= 0 && unpaidInterest <= 0.01;
+    await opUpdateLoan(loan.id, { remainingPrincipal: newRemaining, paidInterest: newPaidInterest, carriedInterest: unpaidInterest, lastCalcDate: payDate, status: isClosed ? 'paid' : 'active', closedDate: isClosed ? payDate : null });
+    document.getElementById('repayModal').classList.remove('open');
+  });
+
+  document.getElementById('closedLoansList').addEventListener('click', async (e) => { if (e.target.dataset.delLoan && confirm('Delete?')) await opDeleteLoan(e.target.dataset.delLoan); });
+
+  function openWhatsApp(phone, text) {
+    const cleanPhone = (phone || '').replace(/[^0-9]/g, '');
+    window.open(cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  document.getElementById('copyReportBtn').addEventListener('click', () => {
+    const stats = computeSummary();
+    let txt = `📊 *${t('appTitle')} (${currentGroupId})*\n${document.getElementById('todayNepaliHeader').textContent}\n━━━━━━━━━━━━━━━━━━\n`;
+    txt += `💵 ${t('cashInHand')}: ${fmtMoney(stats.cashInHand)}\n🏦 ${t('totalSaving')}: ${fmtMoney(stats.totalDeposits)}\n💸 ${t('activeLoans')}: ${fmtMoney(stats.activeLoansPrincipal)}\n📈 ${t('interestEarned')}: ${fmtMoney(stats.collectedInterest)}\n🎁 ${t('profitPerHeadLabel')} ${fmtMoney(stats.profitPerMember)}\n━━━━━━━━━━━━━━━━━━\n`;
+    state.members.forEach(m => {
+      const dep = state.deposits.filter(d => d.memberId === m.id).reduce((s, d) => s + Number(d.amount), 0);
+      const loanTotal = state.loans.filter(l => l.memberId === m.id && l.status === 'active').reduce((s, l) => s + calcLoanInterest(l).totalPayable, 0);
+      txt += `• ${m.name}: ${fmtMoney(dep)}${loanTotal > 0 ? ` | Due: ${fmtMoney(loanTotal)}` : ''}\n`;
+    });
+    navigator.clipboard.writeText(txt).then(() => alert('Copied!')).catch(() => prompt('Copy:', txt));
+  });
+
+  function computeSummary() {
+    const totalDeposits = state.deposits.reduce((s, d) => s + Number(d.amount), 0);
+    const activeLoans = state.loans.filter(l => l.status === 'active');
+    const activeLoansPrincipal = activeLoans.reduce((s, l) => s + Number(l.remainingPrincipal), 0);
+    const pendingInterest = activeLoans.reduce((s, l) => s + calcLoanInterest(l).pendingInterest, 0);
+    const collectedInterest = state.loans.reduce((s, l) => s + Number(l.paidInterest || 0), 0);
+    const cashInHand = totalDeposits + collectedInterest - activeLoansPrincipal;
+    const profitPerMember = state.members.length > 0 ? collectedInterest / state.members.length : 0;
+    return { totalDeposits, activeLoansPrincipal, pendingInterest, collectedInterest, cashInHand, profitPerMember };
+  }
+
+  function render() {
+    const s = computeSummary();
+    document.getElementById('sumCash').textContent = fmtMoney(s.cashInHand);
+    document.getElementById('sumDeposits').textContent = fmtMoney(s.totalDeposits);
+    document.getElementById('sumMembersCount').textContent = `${state.members.length} ${t('friendsUnit')}`;
+    document.getElementById('sumActiveLoans').textContent = fmtMoney(s.activeLoansPrincipal);
+    document.getElementById('sumPendingInterest').textContent = `${t('pendingIntLabel')} ${fmtMoney(s.pendingInterest)}`;
+    document.getElementById('sumCollectedInterest').textContent = fmtMoney(s.collectedInterest);
+    document.getElementById('sumProfitPerHead').textContent = `${t('profitPerHeadLabel')} ${fmtMoney(s.profitPerMember)}`;
+
+    document.getElementById('setCurrency').value = state.settings.currency;
+    document.getElementById('setMonthlyAmount').value = state.settings.monthlyAmount;
+    document.getElementById('setInterestRate').value = state.settings.interestRate;
+    document.getElementById('setInterestMode').value = state.settings.interestMode;
+    document.getElementById('setAdminPin').value = state.settings.adminPin;
+    document.getElementById('monthlyTargetLabel').textContent = fmtMoney(state.settings.monthlyAmount);
+    if (!document.getElementById('loanRate').value) document.getElementById('loanRate').value = state.settings.interestRate;
+
+    const memberOpts = state.members.length ? state.members.map(m => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('') : `<option value="">--</option>`;
+    document.getElementById('customDepMember').innerHTML = memberOpts;
+    document.getElementById('loanMember').innerHTML = memberOpts;
+
+    const selectedMonth = document.getElementById('monthPicker').value;
+    const monthDeps = state.deposits.filter(d => d.month === selectedMonth);
+    let paidCount = 0;
+
+    document.getElementById('monthlyMemberList').innerHTML = state.members.length === 0
+      ? `<div class="empty">${t('noMembersHint')}</div>`
+      : state.members.map(m => {
+          const myMonthTotal = monthDeps.filter(d => d.memberId === m.id).reduce((sum, d) => sum + Number(d.amount), 0);
+          const isPaid = myMonthTotal >= Number(state.settings.monthlyAmount);
+          if (isPaid) paidCount++;
+          return `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m.name)} <span class="badge ${isPaid ? 'badge-paid' : 'badge-pending'}">${isPaid ? t('paidBadge') : t('pendingBadge')}</span></div><div class="item-sub">${t('thisMonthDep')} <b>${fmtMoney(myMonthTotal)}</b></div></div><div class="item-actions">${!isPaid ? `<button class="success sm admin-only" data-mark-paid="${m.id}">✓ ${state.settings.monthlyAmount} ${t('markBtn')}</button>` : ''}${!isPaid ? `<button class="secondary sm" data-remind-member="${m.id}">${t('remindBtn')}</button>` : ''}</div></div>`;
+        }).join('');
+
+    const totalMem = state.members.length;
+    document.getElementById('monthProgressText').textContent = `${paidCount} / ${totalMem} (${fmtMoney(monthDeps.reduce((a, b) => a + Number(b.amount), 0))})`;
+    document.getElementById('monthProgressBar').style.width = `${totalMem > 0 ? Math.round((paidCount / totalMem) * 100) : 0}%`;
+
+    document.getElementById('monthDepositHistory').innerHTML = monthDeps.length === 0
+      ? `<div class="empty">${t('noMonthDep')}</div>`
+      : monthDeps.map(d => {
+          const m = state.members.find(x => x.id === d.memberId);
+          return `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m ? m.name : '-')}</div><div class="item-sub">${escapeHtml(d.note)} • ${fmtBsShort(d.date)} (${escapeHtml(d.date)})</div></div><div class="item-actions"><b class="green">+${fmtMoney(d.amount)}</b><button class="danger admin-only" data-del-dep="${d.id}">✕</button></div></div>`;
+        }).join('');
+
+    const activeLoans = state.loans.filter(l => l.status === 'active');
+    document.getElementById('activeLoanCountBadge').textContent = `${activeLoans.length} ${t('loanCountUnit')}`;
+    document.getElementById('activeLoansList').innerHTML = activeLoans.length === 0
+      ? `<div class="empty">${t('noActiveLoans')}</div>`
+      : activeLoans.map(l => {
+          const m = state.members.find(x => x.id === l.memberId), calc = calcLoanInterest(l);
+          return `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m ? m.name : '-')} <span class="badge badge-active">${l.rate}% ${t('interestWord')}</span></div><div class="item-sub">${t('takenDate')} <b>${fmtBsShort(l.startDate)}</b> (${escapeHtml(l.startDate)}) • ${t('duration')} <b class="blue">${calc.monthsPart} ${t('monthsWord')} ${calc.daysPart} ${t('daysWord')}</b></div><div class="item-sub">${t('principalLeft')} <b>${fmtMoney(l.remainingPrincipal)}</b> | ${t('accruedInt')} <b class="red">${fmtMoney(calc.pendingInterest)}</b> | ${t('totalWord')} <b class="red">${fmtMoney(calc.totalPayable)}</b></div></div><div class="item-actions"><button class="success sm admin-only" data-repay-loan="${l.id}">${t('repayBtn')}</button><button class="secondary sm" data-remind-loan="${l.id}">${t('remindBtn')}</button><button class="danger admin-only" data-del-loan="${l.id}">✕</button></div></div>`;
+        }).join('');
+
+    const closedLoans = state.loans.filter(l => l.status === 'paid');
+    document.getElementById('closedLoansList').innerHTML = closedLoans.length === 0
+      ? `<div class="empty">${t('noClosedLoans')}</div>`
+      : closedLoans.map(l => {
+          const m = state.members.find(x => x.id === l.memberId);
+          return `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m ? m.name : '-')} <span class="badge badge-paid">${t('closedBadge')}</span></div><div class="item-sub">${t('principalWord')} ${fmtMoney(l.principal)} • ${t('earnedInt')} <b class="green">${fmtMoney(l.paidInterest)}</b> • ${fmtBsShort(l.startDate)} → ${fmtBsShort(l.closedDate)}</div></div><div class="item-actions"><button class="danger admin-only" data-del-loan="${l.id}">✕</button></div></div>`;
+        }).join('');
+
+    document.getElementById('fullMemberList').innerHTML = state.members.length === 0
+      ? `<div class="empty">${t('noMembersYet')}</div>`
+      : state.members.map(m => {
+          const dep = state.deposits.filter(d => d.memberId === m.id).reduce((sum, d) => sum + Number(d.amount), 0);
+          const loanDue = state.loans.filter(l => l.memberId === m.id && l.status === 'active').reduce((sum, l) => sum + calcLoanInterest(l).totalPayable, 0);
+          return `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m.name)}</div><div class="item-sub">${t('totalSavingLbl')} <b class="green">${fmtMoney(dep)}</b> • ${t('profitShareLbl')} <b class="orange">${fmtMoney(s.profitPerMember)}</b></div></div><div class="item-actions" style="text-align:right; display:block;"><div style="font-weight:700;" class="blue">${t('totalEquity')} ${fmtMoney(dep + s.profitPerMember)}</div>${loanDue > 0 ? `<div class="item-sub red">${t('loanDueLbl')} <b>${fmtMoney(loanDue)}</b></div>` : `<div class="item-sub green">${t('noLoanLbl')}</div>`}</div></div>`;
+        }).join('');
+
+    document.getElementById('manageMembersList').innerHTML = state.members.map(m => `<div class="item"><div class="item-info"><div class="item-title">${escapeHtml(m.name)}</div><div class="item-sub">${m.phone ? 'WhatsApp: ' + escapeHtml(m.phone) : t('noPhone')}</div></div><button class="danger" data-del-member="${m.id}">${t('removeBtn')}</button></div>`).join('');
+
+    renderPatro();
+    syncHeaderPadding();
+  }
+</script>
+</body>
+</html>
